@@ -89,6 +89,7 @@ public sealed class OpenRGBPowerWindow : Form
     int starts = 0;
     DateTime nextStart = DateTime.MinValue;
     int lastApplied = -1;
+    bool confirmAfterChange;
     DateTime nextAttempt = DateTime.MinValue;
 
     void WriteLog(string s)
@@ -111,7 +112,7 @@ public sealed class OpenRGBPowerWindow : Form
         var guid = DisplayGuid;
         registration = RegisterPowerSettingNotification(Handle, ref guid, DEVICE_NOTIFY_WINDOW_HANDLE);
         if (registration == IntPtr.Zero) throw new Exception("Display notification registration failed: " + Marshal.GetLastWin32Error());
-        WriteLog("GUARDED-V1 controller started; waiting for actual display notification");
+        WriteLog("GUARDED-V2 controller started; waiting for actual display notification");
         timer.Interval = 1500;
         timer.Tick += (sender, args) => ApplyPending();
         timer.Start();
@@ -168,10 +169,12 @@ public sealed class OpenRGBPowerWindow : Form
             if (server.HasExited) throw new Exception("SDK owner exited before dispatch");
             int state = desired;
             string profile = state == 0 ? "off" : "on";
+            // These two profiles contain only a base color. Send it to every SDK device.
+            string color = state == 0 ? "000000" : "FFFFFF";
             var info = new ProcessStartInfo(exe);
             info.WorkingDirectory = Path.GetDirectoryName(exe);
             // Explicit client plus no local hardware discovery, including on connection failure.
-            info.Arguments = "--client 127.0.0.1:" + SdkPort + " --nodetect --verbose --profile " + profile;
+            info.Arguments = "--client 127.0.0.1:" + SdkPort + " --nodetect --verbose --color " + color;
             info.UseShellExecute = false;
             info.CreateNoWindow = true;
             info.WindowStyle = ProcessWindowStyle.Hidden;
@@ -199,7 +202,13 @@ public sealed class OpenRGBPowerWindow : Form
                     throw new Exception("SDK owner changed during profile request");
                 WriteLog("SDK profile request completed: " + profile + " serverPid=" + server.Id + " clientPid=" + proc.Id + "; physical RGB state not verified");
             }
-            lastApplied = state;
+            // Reapply once after wake, when USB and SMBus devices have settled.
+            if (confirmAfterChange)
+            {
+                confirmAfterChange = false;
+                nextAttempt = DateTime.Now.AddSeconds(6);
+            }
+            else lastApplied = state;
         }
         catch (Exception ex)
         {
@@ -224,6 +233,8 @@ public sealed class OpenRGBPowerWindow : Form
                 if (desired != state)
                 {
                     desired = state;
+                    lastApplied = -1;
+                    confirmAfterChange = true;
                     nextAttempt = DateTime.MinValue;
                     WriteLog("Display state " + data.Value + ", queue " + (state == 0 ? "off" : "on"));
                 }
