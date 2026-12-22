@@ -85,7 +85,34 @@ public sealed class OpenRGBPowerWindow : Form
     readonly DateTime exeWriteUtc;
     readonly Timer timer = new Timer();
     IntPtr registration;
+    int sessionState = -1;
     int desired = -1;
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    static extern IntPtr OpenEvent(uint access, bool inherit, string name);
+    [DllImport("kernel32.dll")]
+    static extern uint WaitForSingleObject(IntPtr handle, uint timeout);
+    [DllImport("kernel32.dll")]
+    static extern bool CloseHandle(IntPtr handle);
+
+    static bool PanelOff()
+    {
+        var handle = OpenEvent(0x00100000, false, @"Local\MonitorRemotePanelOff");
+        if (handle == IntPtr.Zero) return false;
+        try { return WaitForSingleObject(handle, 0) == 0; }
+        finally { CloseHandle(handle); }
+    }
+
+    void UpdateDisplay()
+    {
+        int state = PanelOff() ? 0 : sessionState;
+        if (state < 0 || desired == state) return;
+        desired = state;
+        lastApplied = -1;
+        confirmAfterChange = state == 1;
+        nextAttempt = DateTime.MinValue;
+        WriteLog("Display queue " + (state == 0 ? "off" : "on"));
+    }
     int serverPid = -1;
     long serverStart = 0;
     int starts = 0;
@@ -115,8 +142,8 @@ public sealed class OpenRGBPowerWindow : Form
         registration = RegisterPowerSettingNotification(Handle, ref guid, DEVICE_NOTIFY_WINDOW_HANDLE);
         if (registration == IntPtr.Zero) throw new Exception("Display notification registration failed: " + Marshal.GetLastWin32Error());
         WriteLog("GUARDED-V3 controller started; waiting for actual display notification");
-        timer.Interval = 1500;
-        timer.Tick += (sender, args) => ApplyPending();
+        timer.Interval = 200;
+        timer.Tick += (sender, args) => { UpdateDisplay(); ApplyPending(); };
         timer.Start();
     }
 
@@ -246,16 +273,9 @@ public sealed class OpenRGBPowerWindow : Form
             var data = (PowerSetting)Marshal.PtrToStructure(m.LParam, typeof(PowerSetting));
             if (data.Guid == DisplayGuid && data.Length >= 4 && data.Value <= 2)
             {
-                int state = data.Value == 0 ? 0 : 1;
-                if (desired != state)
-                {
-                    desired = state;
-                    lastApplied = -1;
-                    confirmAfterChange = state == 1;
-                    nextAttempt = DateTime.MinValue;
-                    BeginInvoke(new Action(ApplyPending));
-                    WriteLog("Display state " + data.Value + ", queue " + (state == 0 ? "off" : "on"));
-                }
+                sessionState = data.Value == 0 ? 0 : 1;
+                UpdateDisplay();
+                BeginInvoke(new Action(ApplyPending));
             }
         }
         base.WndProc(ref m);
