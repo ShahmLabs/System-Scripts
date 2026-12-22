@@ -9,13 +9,15 @@ if (-not $ValidateOnly -and (Get-FileHash -LiteralPath $exe -Algorithm SHA256).H
 }
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -ReferencedAssemblies @(
-    'System.Windows.Forms', 'System.Drawing', 'System.Runtime',
+    'System.Windows.Forms', 'System.Drawing', 'System.Runtime', 'System.Net.Sockets', 'System.Net.Primitives',
     'System.Diagnostics.Process', 'System.ComponentModel.Primitives',
     'System.Windows.Forms.Primitives', 'System.Runtime.InteropServices', 'System.Threading.Tasks', 'System.IO'
 ) -TypeDefinition @"
 using System;
 using System.IO;
 using System.Diagnostics;
+using System.Net.Sockets;
+using System.Text;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -94,7 +96,7 @@ public sealed class OpenRGBPowerWindow : Form
 
     void WriteLog(string s)
     {
-        try { File.AppendAllText(log, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " | " + s + Environment.NewLine); }
+        try { File.AppendAllText(log, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " | " + s + Environment.NewLine); }
         catch { }
     }
 
@@ -112,13 +114,56 @@ public sealed class OpenRGBPowerWindow : Form
         var guid = DisplayGuid;
         registration = RegisterPowerSettingNotification(Handle, ref guid, DEVICE_NOTIFY_WINDOW_HANDLE);
         if (registration == IntPtr.Zero) throw new Exception("Display notification registration failed: " + Marshal.GetLastWin32Error());
-        WriteLog("GUARDED-V2 controller started; waiting for actual display notification");
+        WriteLog("GUARDED-V3 controller started; waiting for actual display notification");
         timer.Interval = 1500;
         timer.Tick += (sender, args) => ApplyPending();
         timer.Start();
     }
 
     protected override void SetVisibleCore(bool value) { base.SetVisibleCore(false); }
+
+    // Use the already running SDK server. A new GUI client takes seconds to start.
+    static void Send(BinaryWriter writer, int command, byte[] data)
+    {
+        writer.Write(0x4247524F); // ORGB, little endian
+        writer.Write(0);
+        writer.Write(command);
+        writer.Write(data.Length);
+        writer.Write(data);
+        writer.Flush();
+    }
+
+    static byte[] Receive(BinaryReader reader, int command)
+    {
+        // Profile changes also generate unsolicited device update packets.
+        for (int i = 0; i < 128; ++i)
+        {
+            if (reader.ReadInt32() != 0x4247524F) throw new InvalidDataException("Invalid SDK header");
+            reader.ReadInt32();
+            int type = reader.ReadInt32();
+            int size = reader.ReadInt32();
+            if (size < 0 || size > 8388608) throw new InvalidDataException("Invalid SDK packet length");
+            byte[] data = reader.ReadBytes(size);
+            if (data.Length != size) throw new EndOfStreamException();
+            if (type == command) return data;
+        }
+        throw new InvalidDataException("No SDK acknowledgement");
+    }
+
+    static void ApplyProfile(string profile)
+    {
+        using var client = new TcpClient { NoDelay = true, SendTimeout = 1000, ReceiveTimeout = 1000 };
+        if (!client.ConnectAsync("127.0.0.1", SdkPort).Wait(1000)) throw new TimeoutException("SDK connection timed out");
+        using var stream = client.GetStream();
+        using var writer = new BinaryWriter(stream);
+        using var reader = new BinaryReader(stream);
+        Send(writer, 40, BitConverter.GetBytes(6));
+        if (BitConverter.ToInt32(Receive(reader, 40), 0) < 6) throw new InvalidDataException("SDK 6 required");
+        Send(writer, 152, Encoding.UTF8.GetBytes(profile + "\0"));
+        Send(writer, 156, Array.Empty<byte>());
+        if (Encoding.UTF8.GetString(Receive(reader, 156)).TrimEnd('\0') != profile)
+            throw new InvalidDataException("OpenRGB did not activate the requested profile");
+    }
 
     void ApplyPending()
     {
@@ -169,39 +214,11 @@ public sealed class OpenRGBPowerWindow : Form
             if (server.HasExited) throw new Exception("SDK owner exited before dispatch");
             int state = desired;
             string profile = state == 0 ? "off" : "on";
-            // These two profiles contain only a base color. Send it to every SDK device.
-            string color = state == 0 ? "000000" : "FFFFFF";
-            var info = new ProcessStartInfo(exe);
-            info.WorkingDirectory = Path.GetDirectoryName(exe);
-            // Explicit client plus no local hardware discovery, including on connection failure.
-            info.Arguments = "--client 127.0.0.1:" + SdkPort + " --nodetect --verbose --color " + color;
-            info.UseShellExecute = false;
-            info.CreateNoWindow = true;
-            info.WindowStyle = ProcessWindowStyle.Hidden;
-            info.RedirectStandardOutput = true;
-            info.RedirectStandardError = true;
-            using (var proc = Process.Start(info))
-            {
-                if (proc == null) throw new Exception("SDK client launch failed");
-                var stdout = proc.StandardOutput.ReadToEndAsync();
-                var stderr = proc.StandardError.ReadToEndAsync();
-                if (!proc.WaitForExit(15000))
-                {
-                    // Only terminate the exact client created by this controller, never the GUI.
-                    try { proc.Kill(true); proc.WaitForExit(3000); } catch { }
-                    throw new Exception("SDK profile client timed out; owned client termination attempted");
-                }
-                if (!stdout.Wait(2000) || !stderr.Wait(2000)) throw new Exception("SDK client output incomplete");
-                string output = stdout.Result + "\n" + stderr.Result;
-                if (proc.ExitCode != 0 || output.IndexOf("Connection attempt failed", StringComparison.OrdinalIgnoreCase)>=0 ||
-                    output.IndexOf("Start device detection", StringComparison.OrdinalIgnoreCase)>=0 ||
-                    output.IndexOf("Error:", StringComparison.OrdinalIgnoreCase)>=0 ||
-                    output.IndexOf("[Error", StringComparison.OrdinalIgnoreCase)>=0)
-                    throw new Exception("SDK client returned failure or hardware-detection marker; exit=" + proc.ExitCode);
-                if (server.HasExited || !CheckListeners(server.Id, out ready) || !ready)
-                    throw new Exception("SDK owner changed during profile request");
-                WriteLog("SDK profile request completed: " + profile + " serverPid=" + server.Id + " clientPid=" + proc.Id + "; physical RGB state not verified");
-            }
+            var elapsed = Stopwatch.StartNew();
+            ApplyProfile(profile);
+            if (server.HasExited || !CheckListeners(server.Id, out ready) || !ready)
+                throw new Exception("SDK owner changed during profile request");
+            WriteLog("SDK active profile: " + profile + " in " + elapsed.ElapsedMilliseconds + " ms; serverPid=" + server.Id);
             // Reapply once after wake, when USB and SMBus devices have settled.
             if (confirmAfterChange)
             {
@@ -234,8 +251,9 @@ public sealed class OpenRGBPowerWindow : Form
                 {
                     desired = state;
                     lastApplied = -1;
-                    confirmAfterChange = true;
+                    confirmAfterChange = state == 1;
                     nextAttempt = DateTime.MinValue;
+                    BeginInvoke(new Action(ApplyPending));
                     WriteLog("Display state " + data.Value + ", queue " + (state == 0 ? "off" : "on"));
                 }
             }
