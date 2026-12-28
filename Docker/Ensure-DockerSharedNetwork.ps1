@@ -307,15 +307,15 @@ try {
         Write-Log "VERIFIED: Connected $name"
     }
 
-    if ($awacIssues.Count) { throw ($awacIssues -join ', ') }
+    if ($awacIssues.Count) { throw "AWAC network checks failed: $($awacIssues -join ', ')" }
     if ($unexpected.Count) {
-        throw 'Unexpected network members require review'
+        throw "Unexpected members on ${network}: $($unexpected -join ', ')"
     }
 
     Write-Log "PASS: Network Guard completed (Audit=$Audit)"
 }
 catch {
-    Write-Log "ERROR: $($_.Exception.Message)"
+    Write-Log "ERROR: Network Guard [$network] $($_.Exception.Message)"
     exit 1
 }
 } finally {
