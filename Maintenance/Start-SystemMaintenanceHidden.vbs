@@ -16,8 +16,13 @@
 ' Recovery: Inspect the last run and restore the previous script before retrying.
 ' Example: Inspect Start-SystemMaintenanceHidden.vbs before use through \HomeLab\System\Maintenance\InstallUpdates.
 Option Explicit
+Dim fs, worker
+Set fs = CreateObject("Scripting.FileSystemObject")
+worker = fs.BuildPath(fs.GetParentFolderName(WScript.ScriptFullName), "MaintenanceWorker.ps1")
 Dim shell, mode, command
 Set shell = CreateObject("WScript.Shell")
+If WScript.Arguments.Count <> 1 Then WScript.Quit 2
 mode = WScript.Arguments(0)
-command = """C:\Program Files\PowerShell\7\pwsh.exe"" -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File ""C:\Users\LabUser\AppData\Local\ShahmMaintenance\MaintenanceWorker.ps1"" -Mode " & mode
+If mode <> "GPG" And mode <> "Updates" And mode <> "TestUpdates" Then WScript.Quit 2
+command = """C:\Program Files\PowerShell\7\pwsh.exe"" -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File """ & worker & """ -Mode " & mode
 WScript.Quit shell.Run("""C:\Program Files\Python313\pythonw.exe"" -I -S -B -c ""import sys,subprocess as s;sys.exit(s.call(sys.argv[1:],creationflags=s.CREATE_NO_WINDOW))"" " & command, 0, True)

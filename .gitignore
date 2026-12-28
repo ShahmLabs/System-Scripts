@@ -15,3 +15,6 @@ build/
 bin/
 obj/
 target/
+
+*-webhook-name.txt
+Maintenance/Logs/
