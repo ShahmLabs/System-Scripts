@@ -18,3 +18,13 @@ Review the selected script’s paths, account and dependencies before scheduling
 - [Ollama autoload](Maintenance/OllamaAutoLoad) keeps a model resident. Leave it disabled while AWAC manages the same model.
 - [GPU startup](GPU-Startup) takes a single quoted NVIDIA Inspector argument string. Supply settings for your own hardware.
 - [Prism recovery](Prism-Recovery/Watch-Prism.cs) watches the current user's Prism instance. It retries after an abnormal exit and stops after a clean exit. The [release ZIP](https://github.com/ShahmLabs/System-Scripts/releases/latest) contains the Windows executable. Run it only if you want Prism to start in the background.
+
+## Check the Prism build locally
+
+From a Visual Studio Developer PowerShell with the .NET Framework compiler available, run the following command from the repository root.
+
+~~~powershell
+csc /nologo /optimize+ /target:winexe /out:"$env:TEMP\Watch-Prism.exe" .\Prism-Recovery\Watch-Prism.cs
+~~~
+
+Compiling does not register a startup task. For [maintenance](Maintenance), use the launcher beside its worker. For [OpenRGB](OpenRGB), configure the deployment paths in [OpenRGBController.vbs](TaskLaunchers/OpenRGBController.vbs) before scheduling it.
