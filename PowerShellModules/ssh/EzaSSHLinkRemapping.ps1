@@ -32,7 +32,7 @@ function global:eza {
         ''
     }
 
-    if ($peer -ne '192.0.2.5') {
+    if ((!$env:SSH_DRIVE_PEER -or $peer -ne $env:SSH_DRIVE_PEER)) {
         & $script:EzaNativePath @args
         return
     }

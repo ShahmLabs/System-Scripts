@@ -36,19 +36,19 @@ function global:link {
     }
 
     # Mobile SSH: plain path, no hyperlink
-    if ($peer -eq '192.0.2.1') {
+    if ($env:SSH_MOBILE_PEER -and $peer -eq $env:SSH_MOBILE_PEER) {
         return $resolved
     }
 
     # Other SSH clients: plain path
-    if ($peer -and $peer -ne '192.0.2.5') {
+    if ($peer -and (!$env:SSH_DRIVE_PEER -or $peer -ne $env:SSH_DRIVE_PEER)) {
         return $resolved
     }
 
     $target = $resolved
 
     # SSH client requiring drive remapping
-    if ($peer -eq '192.0.2.5') {
+    if ($env:SSH_DRIVE_PEER -and $peer -eq $env:SSH_DRIVE_PEER) {
         $driveMap = @{
             C = 'P'
             D = 'Q'

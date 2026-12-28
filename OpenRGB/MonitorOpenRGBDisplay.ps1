@@ -22,9 +22,9 @@ SideEffects: Lighting state and Controller.log
 Recovery: Inspect the last run and restore the previous script before retrying.
 #>
 param([switch]$ValidateOnly)
-$script:ShahmMigrationOriginalDirectory = 'C:\Users\LabUser\AppData\Local\OpenRGB-Controller'
+$script:ShahmMigrationOriginalDirectory = Join-Path $env:LOCALAPPDATA 'OpenRGB-Controller'
 $ErrorActionPreference = 'Stop'
-$exe = 'C:\Program Files\OpenRGB\OpenRGB.exe'
+$exe = Join-Path $env:ProgramFiles 'OpenRGB\OpenRGB.exe'
 $log = Join-Path $script:ShahmMigrationOriginalDirectory 'Controller.log'
 if (-not $ValidateOnly -and (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne 'E26AE71162795A8ABCFB90C05C1572A00BA06CA63B886ACA57392A0138963B1E') {
     Add-Content -LiteralPath $log -Value ('{0:yyyy-MM-dd HH:mm:ss} | BLOCKED: OpenRGB executable changed; revalidate guarded controller' -f (Get-Date)) -Encoding utf8

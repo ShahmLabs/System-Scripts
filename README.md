@@ -28,3 +28,5 @@ csc /nologo /optimize+ /target:winexe /out:"$env:TEMP\Watch-Prism.exe" .\Prism-R
 ~~~
 
 Compiling does not register a startup task. For [maintenance](Maintenance), use the launcher beside its worker. For [OpenRGB](OpenRGB), configure the deployment paths in [OpenRGBController.vbs](TaskLaunchers/OpenRGBController.vbs) before scheduling it.
+
+Set SSH_DRIVE_PEER to the SSH client address that uses mapped drives and SSH_MOBILE_PEER to the mobile client address. Other remote clients get plain paths. OpenRGB resolves its controller directory under LOCALAPPDATA and retains the executable integrity check.

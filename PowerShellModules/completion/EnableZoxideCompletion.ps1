@@ -39,7 +39,7 @@ Recovery: Restore the previous module and reopen PowerShell.
 # Full paths remain available internally for navigation.
 #
 # Example:
-#   C:\Users\LabUser\Desktop -> Desktop
+#   %USERPROFILE%\Desktop -> Desktop
 #   C:\a\x\foo\bar\folder  -> x\foo\bar\folder
 #   C:\a\y\foo\bar\folder  -> y\foo\bar\folder
 
