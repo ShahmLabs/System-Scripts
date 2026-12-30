@@ -14,6 +14,8 @@ Review the selected script’s paths, account and dependencies before scheduling
 
 ## Windows startup and maintenance
 
+- [Docs MCP](TaskLaunchers/DocsMCP.c) serves OpenCode on loopback port 6280. Build with `./TaskLaunchers/Build-DocsMCP.ps1 -Destination ./build` using LLVM and the Windows SDK. Run `DocsMCP.Host.exe` as the signed-in user with standard privileges. It uses the installed Node.js and the global `@arabold/docs-mcp-server` package. Its one cache under `%LOCALAPPDATA%/DocsMcpServer/background` holds a byte-checked Node image named `DocsMCP.Server.exe`. The host falls back to installed Node when the named copy is unavailable. It appends to `service.log` and rotates at startup after 4 MiB. Keep the Python launcher for task rollback.
+
 - [Maintenance](Maintenance) runs WinGet updates or GPG startup. Place the encrypted webhook and display name beside the worker as `Updates-webhook.dpapi` and `Updates-webhook-name.txt`, or use the GPG prefix. Keep these files private. The worker uses the current account's DPAPI protection. Review the GPG startup path before use.
 - [Ollama autoload](Maintenance/OllamaAutoLoad) keeps a model resident. Leave it disabled while AWAC manages the same model.
 - [GPU startup](GPU-Startup) takes a single quoted NVIDIA Inspector argument string. Supply settings for your own hardware.
