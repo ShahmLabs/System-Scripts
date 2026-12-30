@@ -238,6 +238,10 @@ function Test-WinGetInstalledTarget($Package) {
     $installed = $rows[0].Groups[1].Value
     Write-Log "Verification $($Package.Id): installed=$installed target=$($Package.Target)"
     if ($installed -ceq [string]$Package.Target) { return $true }
+    # 7-Zip registers 26.07 as 26.07.00.0 in Windows.
+    if ($Package.Id -ceq '7zip.7zip' -and $Package.Target -cmatch '^[0-9]+[.][0-9]{2}$') {
+        return $installed -ceq "$($Package.Target).00.0"
+    }
     # WinGet lists PowerToys with an extra zero revision after installation.
     return ($Package.Id -ceq 'Microsoft.PowerToys' -and $Package.Target -cmatch '^\d+\.\d+\.\d+$' -and
             $installed -ceq "$($Package.Target).0")
