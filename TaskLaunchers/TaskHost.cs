@@ -13,6 +13,7 @@ static class TaskHost
         if (args.Length != 1) return 2;
         var user = new WindowsPrincipal(WindowsIdentity.GetCurrent());
         bool admin = user.IsInRole(WindowsBuiltInRole.Administrator);
+        string executable = @"C:\Program Files\PowerShell\7\pwsh.exe";
         string command;
         switch (args[0])
         {
@@ -26,6 +27,11 @@ static class TaskHost
                 if (admin) return 2;
                 command = @"-File ""D:\Projects\Assistant\monitoring\health.ps1"" -Monitor";
                 break;
+            case "gaming":
+                if (!admin) return 2;
+                executable = @"C:\Program Files\HomeLab\AWAC\Runtime\Scripts\python.exe";
+                command = @"-I -B -u ""C:\Program Files\HomeLab\Maintenance\Coordinator\GpuPolicy.py""";
+                break;
             case "compact":
                 if (!admin) return 2;
                 command = @"-ExecutionPolicy Bypass -File ""D:\Docker\Maintenance\VHDX\Maintain-Docker.ps1""";
@@ -33,10 +39,10 @@ static class TaskHost
             default:
                 return 2;
         }
-        var start = new ProcessStartInfo(@"C:\Program Files\PowerShell\7\pwsh.exe") {
+        var start = new ProcessStartInfo(executable) {
             UseShellExecute = false,
             CreateNoWindow = true,
-            Arguments = "-NoLogo -NoProfile -NonInteractive " + command
+            Arguments = args[0] == "gaming" ? command : "-NoLogo -NoProfile -NonInteractive " + command
         };
         try
         {
