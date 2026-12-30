@@ -237,7 +237,10 @@ function Test-WinGetInstalledTarget($Package) {
     if ($rows.Count -ne 1) { return $false }
     $installed = $rows[0].Groups[1].Value
     Write-Log "Verification $($Package.Id): installed=$installed target=$($Package.Target)"
-    return ($installed -ceq [string]$Package.Target)
+    if ($installed -ceq [string]$Package.Target) { return $true }
+    # WinGet lists PowerToys with an extra zero revision after installation.
+    return ($Package.Id -ceq 'Microsoft.PowerToys' -and $Package.Target -cmatch '^\d+\.\d+\.\d+$' -and
+            $installed -ceq "$($Package.Target).0")
 }
 # FanControl post-update recovery V1. Never terminate a running GUI or service.
 function Restore-FanControlAfterUpdate {
