@@ -5,7 +5,7 @@
 ' Maintainer: HomeLab
 ' Execution: Scheduled
 ' Trigger: \HomeLab\Applications\Obsidian\CompactVault
-' Dependencies: WScript and Windows PowerShell
+' Dependencies: WScript, Python 3.13 and Windows PowerShell
 ' Permissions: Vault owner
 ' Inputs: Compress-ObsidianVault.ps1
 ' Outputs: Child exit status
@@ -23,4 +23,4 @@ Set files = CreateObject("Scripting.FileSystemObject")
 script = files.BuildPath(files.GetParentFolderName(WScript.ScriptFullName), "Compress-ObsidianVault.ps1")
 command = """" & shell.ExpandEnvironmentStrings("%SystemRoot%") & "\System32\WindowsPowerShell\v1.0\powershell.exe" & _
     """ -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File """ & script & """"
-WScript.Quit shell.Run(command, 0, True)
+WScript.Quit shell.Run("""C:\Program Files\Python313\pythonw.exe"" -I -S -B -c ""import sys,subprocess as s;sys.exit(s.call(sys.argv[1:],creationflags=s.CREATE_NO_WINDOW))"" " & command, 0, True)

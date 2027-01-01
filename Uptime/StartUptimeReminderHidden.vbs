@@ -11,9 +11,9 @@
 ' Inputs: Python and PowerShell and caller environment
 ' Outputs: Uptime reminder process
 ' Logging: Task Scheduler history and worker output
-' ExitCodes: Check host status and worker diagnostics
+' ExitCodes: Forwards PowerShell status
 ' SideEffects: Uptime reminder process
 ' Recovery: Inspect the last run and restore the previous script before retrying.
 ' Example: Inspect StartUptimeReminderHidden.vbs before use through \HomeLab\System\Maintenance\SendRestartReminder.
 Set shell = CreateObject("WScript.Shell")
-shell.Run """C:\Program Files\Python313\pythonw.exe"" -I -S -B -c ""import sys,subprocess as s;sys.exit(s.call(sys.argv[1:],creationflags=s.CREATE_NO_WINDOW))"" " & Chr(34) & "C:\Program Files\PowerShell\7\pwsh.exe" & Chr(34) & " -NoProfile -NonInteractive -File " & Chr(34) & "D:\Scripts\Uptime\InvokeUptimeReminder.ps1" & Chr(34), 0, True
+WScript.Quit shell.Run("""C:\Program Files\Python313\pythonw.exe"" -I -S -B -c ""import sys,subprocess as s;sys.exit(s.call(sys.argv[1:],creationflags=s.CREATE_NO_WINDOW))"" " & Chr(34) & "C:\Program Files\PowerShell\7\pwsh.exe" & Chr(34) & " -NoProfile -NonInteractive -File " & Chr(34) & "D:\Scripts\Uptime\InvokeUptimeReminder.ps1" & Chr(34), 0, True)
