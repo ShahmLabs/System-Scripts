@@ -6,6 +6,12 @@
     "direct": false
   },
   {
+    "name": "Pterodactyl.GameAddress",
+    "title": "Pterodactyl IPv6 Game Address",
+    "runtime": "C:\\Program Files\\Python313\\pythonw.exe",
+    "direct": false
+  },
+  {
     "name": "OpenCode.BrowserPatch",
     "title": "OpenCode Browser Patch",
     "runtime": "C:\\Program Files\\Python313\\pythonw.exe",
