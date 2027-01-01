@@ -193,6 +193,30 @@ function Get-Upgrades {
     if ($r.Code -ne 0) { throw "WinGet list failed ($($r.Code)). See $log" }
     return @($items)
 }
+function Test-VisualStudioInstallerTarget($Package) {
+    if ($Package.Id -cne 'Microsoft.VisualStudio.Installer' -or $Package.Target -cnotmatch '^\d+\.\d+\.\d+\.\d+$') { return $false }
+    # WinGet can retain an older uninstall entry after Visual Studio updates its installer.
+    try {
+        $folder = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer'
+        $version = $null
+        foreach ($name in 'setup.exe','vs_installer.exe') {
+            $path = Join-Path $folder $name
+            $file = (Get-Item -LiteralPath $path -ErrorAction Stop).VersionInfo
+            if ($file.OriginalFilename -ine $name -or $file.ProductName -cne 'Visual Studio' -or
+                $file.FileVersion -notmatch '^\d+\.\d+\.\d+\.\d+$' -or [version]$file.FileVersion -lt [version]$Package.Target -or
+                ($version -and $version -ne $file.FileVersion)) { return $false }
+            $signature = Get-AuthenticodeSignature -LiteralPath $path -ErrorAction Stop
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.GetNameInfo('SimpleName',$false) -cne 'Microsoft Corporation') { return $false }
+            $version = $file.FileVersion
+        }
+        Write-Log "Verified Microsoft.VisualStudio.Installer: signed binaries=$version target=$($Package.Target)"
+        return $true
+    } catch {
+        Write-Log "Visual Studio Installer verification unavailable: $($_.Exception.Message)"
+        return $false
+    }
+}
+
 function Get-ManagedUpgrades {
     # Docker Desktop is permanently excluded from automatic WinGet maintenance.
     # This filter is applied to both the pre-install and post-install scans.
@@ -210,7 +234,7 @@ function Get-ManagedUpgrades {
     }
 
     return @($all | Where-Object {
-        [string]$_.Id -ine 'Docker.DockerDesktop'
+        [string]$_.Id -ine 'Docker.DockerDesktop' -and -not (Test-VisualStudioInstallerTarget $_)
     })
 }
 
@@ -230,14 +254,13 @@ function Test-WinGetInstalledTarget($Package) {
     $r = Invoke-Winget -Arguments @('list','--id',[string]$Package.Id,'--exact','--accept-source-agreements','--disable-interactivity')
     if ($r.Code -ne 0) { return $false }
     $t = [regex]::Replace($r.Text, '\x1B\[[0-9;]*[A-Za-z]', '')
-    # Require a unique exact ID row and exact target version. Unknown or newer
-    # versions are deliberately unverified rather than guessed.
+    # Require a unique exact ID row. Only the package-specific checks below may resolve a mismatch.
     $pattern = '(?m)^.+?\s+' + [regex]::Escape([string]$Package.Id) + '\s+(\S+)(?:\s|$)'
     $rows = [regex]::Matches($t,$pattern)
     if ($rows.Count -ne 1) { return $false }
     $installed = $rows[0].Groups[1].Value
     Write-Log "Verification $($Package.Id): installed=$installed target=$($Package.Target)"
-    if ($installed -ceq [string]$Package.Target) { return $true }
+    if ($installed -ceq [string]$Package.Target -or (Test-VisualStudioInstallerTarget $Package)) { return $true }
     # 7-Zip registers 26.07 as 26.07.00.0 in Windows.
     if ($Package.Id -ceq '7zip.7zip' -and $Package.Target -cmatch '^[0-9]+[.][0-9]{2}$') {
         return $installed -ceq "$($Package.Target).00.0"
