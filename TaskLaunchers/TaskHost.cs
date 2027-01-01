@@ -13,7 +13,7 @@ static class TaskHost
         if (args.Length != 1) return 2;
         var user = new WindowsPrincipal(WindowsIdentity.GetCurrent());
         bool admin = user.IsInRole(WindowsBuiltInRole.Administrator);
-        string executable = @"C:\Program Files\PowerShell\7\pwsh.exe";
+        string executable = @"C:\Program Files\HomeLab\Workers\Assistant.TrayCheck.exe";
         string command;
         switch (args[0])
         {
@@ -24,15 +24,17 @@ static class TaskHost
                 if (args[0] == "tray-check") command += " -Check";
                 break;
             case "health":
+                executable = @"C:\Program Files\HomeLab\Workers\Assistant.Health.exe";
                 if (admin) return 2;
                 command = @"-File ""D:\Projects\Assistant\monitoring\health.ps1"" -Monitor";
                 break;
             case "gaming":
                 if (!admin) return 2;
-                executable = @"C:\Program Files\HomeLab\AWAC\Runtime\Scripts\python.exe";
+                executable = @"C:\Program Files\HomeLab\Workers\AWAC.GpuPolicy.exe";
                 command = @"-I -B -u ""C:\Program Files\HomeLab\Maintenance\Coordinator\GpuPolicy.py""";
                 break;
             case "compact":
+                executable = @"C:\Program Files\HomeLab\Workers\Docker.DiskMaintenance.exe";
                 if (!admin) return 2;
                 command = @"-ExecutionPolicy Bypass -File ""D:\Docker\Maintenance\VHDX\Maintain-Docker.ps1""";
                 break;

@@ -1,0 +1,104 @@
+[
+  {
+    "name": "SSD.Audit",
+    "title": "SSD Write Audit",
+    "runtime": "C:\\Program Files\\Python313\\pythonw.exe",
+    "direct": false
+  },
+  {
+    "name": "OpenCode.BrowserPatch",
+    "title": "OpenCode Browser Patch",
+    "runtime": "C:\\Program Files\\Python313\\pythonw.exe",
+    "direct": false
+  },
+  {
+    "name": "AWAC.WhisperMonitor",
+    "title": "AWAC WhisperSubs Monitor",
+    "runtime": "C:\\Program Files\\HomeLab\\AWAC\\Runtime\\Scripts\\python.exe",
+    "direct": false
+  },
+  {
+    "name": "Dockge.StackSync",
+    "title": "Dockge Stack Synchronization",
+    "runtime": "D:\\Projects\\LabMCP\\.venv\\Scripts\\pythonw.exe",
+    "direct": false
+  },
+  {
+    "name": "Alerts.Startup",
+    "title": "Alerts Service Startup",
+    "runtime": "C:\\Program Files\\Python313\\pythonw.exe",
+    "direct": false
+  },
+  {
+    "name": "AWAC.Controller",
+    "title": "AWAC Model Controller",
+    "runtime": "C:\\Program Files\\HomeLab\\AWAC\\Controller\\.venv\\Scripts\\python.exe",
+    "direct": false
+  },
+  {
+    "name": "AWAC.Supervisor",
+    "title": "AWAC Controller Supervisor",
+    "runtime": "PowerShell",
+    "direct": false
+  },
+  {
+    "name": "WUD.AutomaticUpdates",
+    "title": "WUD Automatic Updates",
+    "runtime": "PowerShell",
+    "direct": false
+  },
+  {
+    "name": "WUD.Dashboard",
+    "title": "WUD Dashboard Requests",
+    "runtime": "PowerShell",
+    "direct": false
+  },
+  {
+    "name": "HEVC.Retirement",
+    "title": "HEVC Retirement",
+    "runtime": "PowerShell",
+    "direct": false
+  },
+  {
+    "name": "Nextcloud.Compression",
+    "title": "Nextcloud Upload Compression",
+    "runtime": "PowerShell",
+    "direct": true
+  },
+  {
+    "name": "HLV.Inventory",
+    "title": "HLV Windows Inventory",
+    "runtime": "PowerShell",
+    "direct": true
+  },
+  {
+    "name": "HLV.Probe",
+    "title": "HLV Inventory Probe",
+    "runtime": "C:\\Program Files\\Python313\\pythonw.exe",
+    "direct": true
+  },
+  {
+    "name": "AWAC.GpuPolicy",
+    "title": "AWAC GPU Policy",
+    "runtime": "C:\\Program Files\\HomeLab\\AWAC\\Runtime\\Scripts\\python.exe",
+    "direct": true
+  },
+  {
+    "name": "Assistant.TrayCheck",
+    "title": "Assistant Tray Startup Check",
+    "runtime": "PowerShell",
+    "direct": true
+  },
+  {
+    "name": "Assistant.Health",
+    "title": "Assistant Health Check",
+    "runtime": "PowerShell",
+    "direct": true
+  },
+  {
+    "name": "Docker.DiskMaintenance",
+    "title": "Docker Virtual Disk Maintenance",
+    "runtime": "PowerShell",
+    "direct": true
+  }
+]
