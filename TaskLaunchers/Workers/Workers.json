@@ -106,5 +106,23 @@
     "title": "Docker Virtual Disk Maintenance",
     "runtime": "PowerShell",
     "direct": true
+  },
+  {
+    "name": "Sonarr.QueueAudit",
+    "title": "Sonarr Queue Audit",
+    "runtime": "PowerShell",
+    "direct": false
+  },
+  {
+    "name": "Sonarr.RecoveryCheck",
+    "title": "Sonarr Recovery Health Check",
+    "runtime": "PowerShell",
+    "direct": false
+  },
+  {
+    "name": "Sonarr.MetadataRecovery",
+    "title": "Sonarr Metadata Recovery",
+    "runtime": "PowerShell",
+    "direct": false
   }
 ]
