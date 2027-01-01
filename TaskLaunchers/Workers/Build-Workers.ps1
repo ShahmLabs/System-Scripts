@@ -17,6 +17,7 @@ foreach($role in (Get-Content -Raw "$PSScriptRoot\Workers.json"|ConvertFrom-Json
     $name=$role.name
     $python=$role.runtime -ne 'PowerShell'
     $header=if($python){'#define PYTHON_HOST L"'+$role.runtime.Replace('\','\\')+'"'}else{'#define ENGINE L"'+$name+'.exe"'}
+    if($name -eq 'AWAC.Supervisor'){$header+=[Environment]::NewLine+'#define SUPERVISE_TREE'}
     [IO.File]::WriteAllText("$out\Worker.h",$header+[Environment]::NewLine)
     $options=@('/nologo','/O2','/W3','/WX','/MT','/Brepro','-fuse-ld=lld','/I.','/IC:\Program Files\Python313\include')
     $libs=@('shell32.lib')
